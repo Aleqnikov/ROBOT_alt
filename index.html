@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Визуализация рабочей области робота</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+
+        .controls {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            height: fit-content;
+        }
+
+        .controls h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            color: #555;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-calculate {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-calculate:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-reset {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-reset:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+
+        .visualization {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        canvas {
+            width: 100%;
+            height: auto;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .progress {
+            margin-top: 15px;
+            padding: 15px;
+            background: #e7f3ff;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .progress-bar {
+            height: 25px;
+            background: #ddd;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+
+        .legend {
+            display: flex;
+            gap: 20px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 20px;
+            border-radius: 4px;
+            border: 2px solid #333;
+        }
+
+        .info-box {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 5px;
+        }
+
+        .info-box h3 {
+            color: #856404;
+            margin-bottom: 8px;
+        }
+
+        .info-box p {
+            color: #856404;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 1024px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Визуализация рабочей области робота</h1>
+        </div>
+
+        <div class="content">
+            <div class="controls">
+                <h2>Параметры</h2>
+                
+                <div class="input-group">
+                    <label for="l1">l₁ (длина звена 1):</label>
+                    <input type="number" id="l1" value="2" step="0.1">
+                </div>
+
+                <div class="input-group">
+                    <label for="l2">l₂ (длина звена 2):</label>
+                    <input type="number" id="l2" value="3" step="0.1">
+                </div>
+
+                <div class="input-group">
+                    <label for="l3">l₃ (длина звена 3):</label>
+                    <input type="number" id="l3" value="2" step="0.1">
+                </div>
+
+                <div class="input-group">
+                    <label for="a">a (расстояние до препятствия):</label>
+                    <input type="number" id="a" value="2" step="0.1">
+                </div>
+
+                <div class="input-group">
+                    <label for="h">h (высота препятствия):</label>
+                    <input type="number" id="h" value="4" step="0.1">
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-calculate" onclick="calculate()">Построить</button>
+                    <button class="btn-reset" onclick="resetParams()">Сброс</button>
+                </div>
+
+                <div class="progress" id="progress">
+                    <div>Вычисление...</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill">0%</div>
+                    </div>
+                </div>
+
+                <div class="info-box">
+                    <h3>ℹ️ Описание</h3>
+                    <p>Робот имеет 3 звена. Звено l₁ перпендикулярно плоскости. Препятствие — вертикальная стена на расстоянии a высотой h.</p>
+                </div>
+            </div>
+
+            <div class="visualization">
+                <canvas id="canvas" width="800" height="800"></canvas>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #00CC00;"></div>
+                        <span>Достижимо</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #FF3333;"></div>
+                        <span>Недостижимо</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #FF8800;"></div>
+                        <span>Препятствие</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: blue;"></div>
+                        <span>Основание робота</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        
+        // Функция UP - верхний обход препятствия
+        function UP(x, y, l1, l2, l3, a, h) {
+
+          const c = a**2*l1**4 - 4*a**2*l1**3*y - 2*a**2*l1**2*l2**2 + 2*a**2*l1**2*l3**2 + 2*a**2*l1**2*x**2 + 6*a**2*l1**2*y**2 + 4*a**2*l1*l2**2*y - 4*a**2*l1*l3**2*y - 4*a**2*l1*x**2*y - 4*a**2*l1*y**3 + a**2*l2**4 - 2*a**2*l2**2*l3**2 - 2*a**2*l2**2*x**2 - 2*a**2*l2**2*y**2 + a**2*l3**4 - 2*a**2*l3**2*x**2 + 2*a**2*l3**2*y**2 + a**2*x**4 + 2*a**2*x**2*y**2 + a**2*y**4 + 8*a*h*l1*l3**2*x - 8*a*h*l3**2*x*y - 2*a*l1**4*x + 8*a*l1**3*x*y + 4*a*l1**2*l2**2*x - 4*a*l1**2*l3**2*x - 4*a*l1**2*x**3 - 12*a*l1**2*x*y**2 - 8*a*l1*l2**2*x*y + 8*a*l1*x**3*y + 8*a*l1*x*y**3 - 2*a*l2**4*x + 4*a*l2**2*l3**2*x + 4*a*l2**2*x**3 + 4*a*l2**2*x*y**2 - 2*a*l3**4*x + 4*a*l3**2*x**3 + 4*a*l3**2*x*y**2 - 2*a*x**5 - 4*a*x**3*y**2 - 2*a*x*y**4 + h**2*l1**4 - 4*h**2*l1**3*y - 2*h**2*l1**2*l2**2 - 2*h**2*l1**2*l3**2 + 2*h**2*l1**2*x**2 + 6*h**2*l1**2*y**2 + 4*h**2*l1*l2**2*y + 4*h**2*l1*l3**2*y - 4*h**2*l1*x**2*y - 4*h**2*l1*y**3 + h**2*l2**4 - 2*h**2*l2**2*l3**2 - 2*h**2*l2**2*x**2 - 2*h**2*l2**2*y**2 + h**2*l3**4 + 2*h**2*l3**2*x**2 - 2*h**2*l3**2*y**2 + h**2*x**4 + 2*h**2*x**2*y**2 + h**2*y**4 - 2*h*l1**4*y + 8*h*l1**3*y**2 + 4*h*l1**2*l2**2*y + 4*h*l1**2*l3**2*y - 4*h*l1**2*x**2*y - 12*h*l1**2*y**3 - 8*h*l1*l2**2*y**2 - 8*h*l1*l3**2*x**2 - 8*h*l1*l3**2*y**2 + 8*h*l1*x**2*y**2 + 8*h*l1*y**4 - 2*h*l2**4*y + 4*h*l2**2*l3**2*y + 4*h*l2**2*x**2*y + 4*h*l2**2*y**3 - 2*h*l3**4*y + 4*h*l3**2*x**2*y + 4*h*l3**2*y**3 - 2*h*x**4*y - 4*h*x**2*y**3 - 2*h*y**5 + l1**4*x**2 + l1**4*y**2 - 4*l1**3*x**2*y - 4*l1**3*y**3 - 2*l1**2*l2**2*x**2 - 2*l1**2*l2**2*y**2 + 2*l1**2*l3**2*x**2 - 2*l1**2*l3**2*y**2 + 2*l1**2*x**4 + 8*l1**2*x**2*y**2 + 6*l1**2*y**4 + 4*l1*l2**2*x**2*y + 4*l1*l2**2*y**3 + 4*l1*l3**2*x**2*y + 4*l1*l3**2*y**3 - 4*l1*x**4*y - 8*l1*x**2*y**3 - 4*l1*y**5 + l2**4*x**2 + l2**4*y**2 - 2*l2**2*l3**2*x**2 - 2*l2**2*l3**2*y**2 - 2*l2**2*x**4 - 4*l2**2*x**2*y**2 - 2*l2**2*y**4 + l3**4*x**2 + l3**4*y**2 - 2*l3**2*x**4 - 4*l3**2*x**2*y**2 - 2*l3**2*y**4 + x**6 + 3*x**4*y**2 + 3*x**2*y**4 + y**6;
+          
+          const b = 4 * (a*l1 - a*y + h*x - l1*x) * (l1*l1 - 2*l1*y - l2*l2 + l3*l3 + x*x + y*y);
+          
+          const t_1 = (Math.sqrt(((-l1*l1 + 2*l1*y + l2*l2 + 2*l2*l3 + l3*l3 - x*x - y*y) * (l1*l1 - 2*l1*y - l2*l2 + 2*l2*l3 - l3*l3 + x*x + y*y))) * (-a*x + h*l1 - h*y - l1*y + x*x + y*y) / 2 - (a*l1 - a*y + h*x - l1*x) * (l1*l1 - 2*l1*y - l2*l2 + l3*l3 + x*x + y*y) / 2) / (l1*l1 - 2*l1*y + x*x + y*y);
+          
+          const t_2 = (Math.sqrt(((-l1*l1 + 2*l1*y + l2*l2 + 2*l2*l3 + l3*l3 - x*x - y*y) * (l1*l1 - 2*l1*y - l2*l2 + 2*l2*l3 - l3*l3 + x*x + y*y))) * (a*x - h*l1 + h*y + l1*y - x*x - y*y) / 2 - (a*l1 - a*y + h*x - l1*x) * (l1*l1 - 2*l1*y - l2*l2 + l3*l3 + x*x + y*y) / 2) / (l1*l1 - 2*l1*y + x*x + y*y);
+          
+          if (t_1 < 0 && t_2 < 0) {
+              return false;
+          }
+          
+          const results = [];
+          
+          if (t_1 >= 0) {
+              const s_1 = (-2*a**2*l1*x + 2*a**2*x*y + 2*a*h*l1**2 - 4*a*h*l1*y - 2*a*h*x**2 + 2*a*h*y**2 - a*l1**3 + a*l1**2*y + a*l1*l2**2 - a*l1*l3**2 + 3*a*l1*x**2 + a*l1*y**2 - a*l2**2*y + a*l3**2*y - 2*a*t_1*x - a*x**2*y - a*y**3 + 2*h**2*l1*x - 2*h**2*x*y - 3*h*l1**2*x + 2*h*l1*t_1 + 2*h*l1*x*y + h*l2**2*x - h*l3**2*x - 2*h*t_1*y + h*x**3 + h*x*y**2 + l1**3*x - 2*l1**2*t_1 - l1*l2**2*x + l1*l3**2*x + 2*l1*t_1*y - l1*x**3 - l1*x*y**2)/(2*(a*x - h*l1 + h*y + l1*y - x**2 - y**2));
+              if (s_1 >= 0) {
+                  results.push(true);
+              }
+          }
+          
+          if (t_2 >= 0) {
+              const s_2 = (-2*a**2*l1*x + 2*a**2*x*y + 2*a*h*l1**2 - 4*a*h*l1*y - 2*a*h*x**2 + 2*a*h*y**2 - a*l1**3 + a*l1**2*y + a*l1*l2**2 - a*l1*l3**2 + 3*a*l1*x**2 + a*l1*y**2 - a*l2**2*y + a*l3**2*y - 2*a*t_2*x - a*x**2*y - a*y**3 + 2*h**2*l1*x - 2*h**2*x*y - 3*h*l1**2*x + 2*h*l1*t_2 + 2*h*l1*x*y + h*l2**2*x - h*l3**2*x - 2*h*t_2*y + h*x**3 + h*x*y**2 + l1**3*x - 2*l1**2*t_2 - l1*l2**2*x + l1*l3**2*x + 2*l1*t_2*y - l1*x**3 - l1*x*y**2)/(2*(a*x - h*l1 + h*y + l1*y - x**2 - y**2));
+              if (s_2 >= 0) {
+                  results.push(true);
+              }
+          }
+          
+          return ((c <= 0) || (c >= 0 && b <= 0)) && results.some(x => x);
+      }
+
+        // Функция LP - нижний обход препятствия
+        function LP(x, y, l1, l2, l3, a, h) {
+            const c = a*a*l1*l1*l1*l1 - 4*a*a*l1*l1*l1*y - 2*a*a*l1*l1*l2*l2 + 2*a*a*l1*l1*l3*l3 + 2*a*a*l1*l1*x*x + 6*a*a*l1*l1*y*y + 4*a*a*l1*l2*l2*y - 4*a*a*l1*l3*l3*y - 4*a*a*l1*x*x*y - 4*a*a*l1*y*y*y + a*a*l2*l2*l2*l2 - 2*a*a*l2*l2*l3*l3 - 2*a*a*l2*l2*x*x - 2*a*a*l2*l2*y*y + a*a*l3*l3*l3*l3 - 2*a*a*l3*l3*x*x + 2*a*a*l3*l3*y*y + a*a*x*x*x*x + 2*a*a*x*x*y*y + a*a*y*y*y*y - 2*a*l1*l1*l1*l1*x + 8*a*l1*l1*l1*x*y + 4*a*l1*l1*l2*l2*x - 4*a*l1*l1*l3*l3*x - 4*a*l1*l1*x*x*x - 12*a*l1*l1*x*y*y - 8*a*l1*l2*l2*x*y + 8*a*l1*x*x*x*y + 8*a*l1*x*y*y*y - 2*a*l2*l2*l2*l2*x + 4*a*l2*l2*l3*l3*x + 4*a*l2*l2*x*x*x + 4*a*l2*l2*x*y*y - 2*a*l3*l3*l3*l3*x + 4*a*l3*l3*x*x*x + 4*a*l3*l3*x*y*y - 2*a*x*x*x*x*x - 4*a*x*x*x*y*y - 2*a*x*y*y*y*y + l1*l1*l1*l1*x*x + l1*l1*l1*l1*y*y - 4*l1*l1*l1*x*x*y - 4*l1*l1*l1*y*y*y - 2*l1*l1*l2*l2*x*x - 2*l1*l1*l2*l2*y*y + 2*l1*l1*l3*l3*x*x - 2*l1*l1*l3*l3*y*y + 2*l1*l1*x*x*x*x + 8*l1*l1*x*x*y*y + 6*l1*l1*y*y*y*y + 4*l1*l2*l2*x*x*y + 4*l1*l2*l2*y*y*y + 4*l1*l3*l3*x*x*y + 4*l1*l3*l3*y*y*y - 4*l1*x*x*x*x*y - 8*l1*x*x*y*y*y - 4*l1*y*y*y*y*y + l2*l2*l2*l2*x*x + l2*l2*l2*l2*y*y - 2*l2*l2*l3*l3*x*x - 2*l2*l2*l3*l3*y*y - 2*l2*l2*x*x*x*x - 4*l2*l2*x*x*y*y - 2*l2*l2*y*y*y*y + l3*l3*l3*l3*x*x + l3*l3*l3*l3*y*y - 2*l3*l3*x*x*x*x - 4*l3*l3*x*x*y*y - 2*l3*l3*y*y*y*y + x*x*x*x*x*x + 3*x*x*x*x*y*y + 3*x*x*y*y*y*y + y*y*y*y*y*y;
+            
+            const b = 4*(-a*l1 + a*y + l1*x)*(l1*l1 - 2*l1*y - l2*l2 + l3*l3 + x*x + y*y);
+            
+            const t_1 = (Math.sqrt(((-l1*l1 + 2*l1*y + l2*l2 + 2*l2*l3 + l3*l3 - x*x - y*y)*(l1*l1 - 2*l1*y - l2*l2 + 2*l2*l3 - l3*l3 + x*x + y*y)))*(-a*x - l1*y + x*x + y*y)/2 - (-a*l1 + a*y + l1*x)*(l1*l1 - 2*l1*y - l2*l2 + l3*l3 + x*x + y*y)/2)/(l1*l1 - 2*l1*y + x*x + y*y);
+            
+            const t_2 = (Math.sqrt(((-l1*l1 + 2*l1*y + l2*l2 + 2*l2*l3 + l3*l3 - x*x - y*y)*(l1*l1 - 2*l1*y - l2*l2 + 2*l2*l3 - l3*l3 + x*x + y*y)))*(a*x + l1*y - x*x - y*y)/2 - (-a*l1 + a*y + l1*x)*(l1*l1 - 2*l1*y - l2*l2 + l3*l3 + x*x + y*y)/2)/(l1*l1 - 2*l1*y + x*x + y*y);
+            
+            if (t_1 < 0 && t_2 < 0) {
+                return false;
+            }
+            
+            const results = [];
+            
+            if (t_1 >= 0) {
+                const s_1 = -(2*a*a*l1*x - 2*a*a*x*y + a*l1*l1*l1 - a*l1*l1*y - a*l1*l2*l2 + a*l1*l3*l3 - 3*a*l1*x*x - a*l1*y*y + a*l2*l2*y - a*l3*l3*y + a*x*x*y + a*y*y*y - l1*l1*l1*x + l1*l2*l2*x - l1*l3*l3*x + l1*x*x*x + l1*x*y*y + t_1*(-2*a*x - 2*l1*l1 + 2*l1*y))/(-2*a*x - 2*l1*y + 2*x*x + 2*y*y);
+                if (s_1 >= 0) {
+                    results.push(true);
+                }
+            }
+            
+            if (t_2 >= 0) {
+                const s_2 = -(2*a*a*l1*x - 2*a*a*x*y + a*l1*l1*l1 - a*l1*l1*y - a*l1*l2*l2 + a*l1*l3*l3 - 3*a*l1*x*x - a*l1*y*y + a*l2*l2*y - a*l3*l3*y + a*x*x*y + a*y*y*y - l1*l1*l1*x + l1*l2*l2*x - l1*l3*l3*x + l1*x*x*x + l1*x*y*y + t_2*(-2*a*x - 2*l1*l1 + 2*l1*y))/(-2*a*x - 2*l1*y + 2*x*x + 2*y*y);
+                if (s_2 >= 0) {
+                    results.push(true);
+                }
+            }
+            
+            return ((c <= 0) || (c >= 0 && b <= 0)) && results.some(x => x);
+        }
+
+        // Функция NCP - без пересечения прямой x = a
+        function NCP(x, y, l1, l2, l3, a, h) {
+            const c = 4*a*a*l1*l1 - 8*a*a*l1*y + 4*a*a*x*x + 4*a*a*y*y - 4*a*l1*l1*x + 8*a*l1*x*y - 4*a*l2*l2*x + 4*a*l3*l3*x - 4*a*x*x*x - 4*a*x*y*y + l1*l1*l1*l1 - 4*l1*l1*l1*y - 2*l1*l1*l2*l2 - 2*l1*l1*l3*l3 + 2*l1*l1*x*x + 6*l1*l1*y*y + 4*l1*l2*l2*y + 4*l1*l3*l3*y - 4*l1*x*x*y - 4*l1*y*y*y + l2*l2*l2*l2 - 2*l2*l2*l3*l3 + 2*l2*l2*x*x - 2*l2*l2*y*y + l3*l3*l3*l3 - 2*l3*l3*x*x - 2*l3*l3*y*y + x*x*x*x + 2*x*x*y*y + y*y*y*y;
+            
+            const b = 4*(-2*a*l1*l1 + 4*a*l1*y - 2*a*x*x - 2*a*y*y + l1*l1*x - 2*l1*x*y + l2*l2*x - l3*l3*x + x*x*x + x*y*y);
+            
+            return ((c <= 0) || (c >= 0 && b <= 0));
+        }
+
+        // Функция LtUP1
+        function LtUP1(x, y, l1, l2, l3, a, h) {
+            const c = 4*a*a*l1*l1 - 8*a*a*l1*y + 4*a*a*x*x + 4*a*a*y*y - 4*a*l1*l1*x + 8*a*l1*x*y - 4*a*l2*l2*x + 4*a*l3*l3*x - 4*a*x*x*x - 4*a*x*y*y + l1*l1*l1*l1 - 4*l1*l1*l1*y - 2*l1*l1*l2*l2 - 2*l1*l1*l3*l3 + 2*l1*l1*x*x + 6*l1*l1*y*y + 4*l1*l2*l2*y + 4*l1*l3*l3*y - 4*l1*x*x*y - 4*l1*y*y*y + l2*l2*l2*l2 - 2*l2*l2*l3*l3 + 2*l2*l2*x*x - 2*l2*l2*y*y + l3*l3*l3*l3 - 2*l3*l3*x*x - 2*l3*l3*y*y + x*x*x*x + 2*x*x*y*y + y*y*y*y;
+            
+            const b = -4*(-2*a*l1*l1 + 4*a*l1*y - 2*a*x*x - 2*a*y*y + l1*l1*x - 2*l1*x*y + l2*l2*x - l3*l3*x + x*x*x + x*y*y);
+            
+            const T_1 = (-a*l1*l1 + 2*a*l1*y - a*x*x - a*y*y + l1*l1*x/2 - l1*x*y + l2*l2*x/2 - l3*l3*x/2 + x*x*x/2 + x*y*y/2 + Math.sqrt(((-l1*l1 + 2*l1*y + l2*l2 + 2*l2*l3 + l3*l3 - x*x - y*y)*(l1*l1 - 2*l1*y - l2*l2 + 2*l2*l3 - l3*l3 + x*x + y*y)))*(-l1 + y)/2)/(l1*l1 - 2*l1*y + x*x + y*y);
+            
+            const T_2 = (-a*l1*l1 + 2*a*l1*y - a*x*x - a*y*y + l1*l1*x/2 - l1*x*y + l2*l2*x/2 - l3*l3*x/2 + x*x*x/2 + x*y*y/2 + Math.sqrt(((-l1*l1 + 2*l1*y + l2*l2 + 2*l2*l3 + l3*l3 - x*x - y*y)*(l1*l1 - 2*l1*y - l2*l2 + 2*l2*l3 - l3*l3 + x*x + y*y)))*(l1 - y)/2)/(l1*l1 - 2*l1*y + x*x + y*y);
+            
+            if (T_1 < 0 && T_2 < 0) {
+                return false;
+            }
+            
+            const results = [];
+            
+            if (T_1 >= 0) {
+                const m_1 = (T_1*(2*a*x - 2*h*l1 + 2*h*y + 2*l1*l1 - 2*l1*y) + 2*a*a*x - 2*a*h*l1 + 2*a*h*y + a*l1*l1 - a*l2*l2 + a*l3*l3 - a*x*x - a*y*y) / (2*l1 - 2*y);
+                if (m_1 >= 0) {
+                    results.push(true);
+                }
+            }
+            
+            if (T_2 >= 0) {
+                const m_2 = (T_2*(2*a*x - 2*h*l1 + 2*h*y + 2*l1*l1 - 2*l1*y) + 2*a*a*x - 2*a*h*l1 + 2*a*h*y + a*l1*l1 - a*l2*l2 + a*l3*l3 - a*x*x - a*y*y) / (2*l1 - 2*y);
+                if (m_2 >= 0) {
+                    results.push(true);
+                }
+            }
+            
+            const results2 = [];
+            
+            if (T_1 >= 0) {
+                const t_1 = (T_1*(-2*a*x + 2*h*l1 - 2*h*y - 2*l1*y + 2*x*x + 2*y*y) - 2*a*a*x + 2*a*h*l1 - 2*a*h*y - a*l1*l1 + a*l2*l2 - a*l3*l3 + 3*a*x*x + a*y*y - 2*h*l1*x + 2*h*x*y + l1*l1*x - l2*l2*x + l3*l3*x - x*x*x - x*y*y) / (2*l1 - 2*y);
+                if (t_1 >= 0) {
+                    results2.push(true);
+                }
+            }
+            
+            if (T_2 >= 0) {
+                const t_2 = (T_2*(-2*a*x + 2*h*l1 - 2*h*y - 2*l1*y + 2*x*x + 2*y*y) - 2*a*a*x + 2*a*h*l1 - 2*a*h*y - a*l1*l1 + a*l2*l2 - a*l3*l3 + 3*a*x*x + a*y*y - 2*h*l1*x + 2*h*x*y + l1*l1*x - l2*l2*x + l3*l3*x - x*x*x - x*y*y) / (2*l1 - 2*y);
+                if (t_2 >= 0) {
+                    results2.push(true);
+                }
+            }
+            
+            return ((c <= 0) || (c >= 0 && b <= 0)) && results.some(x => x) && results2.some(x => x);
+        }
+
+        // Функция LtUP2
+        function LtUP2(x, y, l1, l2, l3, a, h) {
+            const c = a*a*l1*l1*l1*l1 - 4*a*a*l1*l1*l1*y - 2*a*a*l1*l1*l2*l2 + 2*a*a*l1*l1*l3*l3 + 2*a*a*l1*l1*x*x + 6*a*a*l1*l1*y*y + 4*a*a*l1*l2*l2*y - 4*a*a*l1*l3*l3*y - 4*a*a*l1*x*x*y - 4*a*a*l1*y*y*y + a*a*l2*l2*l2*l2 - 2*a*a*l2*l2*l3*l3 - 2*a*a*l2*l2*x*x - 2*a*a*l2*l2*y*y + a*a*l3*l3*l3*l3 - 2*a*a*l3*l3*x*x + 2*a*a*l3*l3*y*y + a*a*x*x*x*x + 2*a*a*x*x*y*y + a*a*y*y*y*y + 8*a*h*l1*l3*l3*x - 8*a*h*l3*l3*x*y - 2*a*l1*l1*l1*l1*x + 8*a*l1*l1*l1*x*y + 4*a*l1*l1*l2*l2*x - 4*a*l1*l1*l3*l3*x - 4*a*l1*l1*x*x*x - 12*a*l1*l1*x*y*y - 8*a*l1*l2*l2*x*y + 8*a*l1*x*x*x*y + 8*a*l1*x*y*y*y - 2*a*l2*l2*l2*l2*x + 4*a*l2*l2*l3*l3*x + 4*a*l2*l2*x*x*x + 4*a*l2*l2*x*y*y - 2*a*l3*l3*l3*l3*x + 4*a*l3*l3*x*x*x + 4*a*l3*l3*x*y*y - 2*a*x*x*x*x*x - 4*a*x*x*x*y*y - 2*a*x*y*y*y*y + h*h*l1*l1*l1*l1 - 4*h*h*l1*l1*l1*y - 2*h*h*l1*l1*l2*l2 - 2*h*h*l1*l1*l3*l3 + 2*h*h*l1*l1*x*x + 6*h*h*l1*l1*y*y + 4*h*h*l1*l2*l2*y + 4*h*h*l1*l3*l3*y - 4*h*h*l1*x*x*y - 4*h*h*l1*y*y*y + h*h*l2*l2*l2*l2 - 2*h*h*l2*l2*l3*l3 - 2*h*h*l2*l2*x*x - 2*h*h*l2*l2*y*y + h*h*l3*l3*l3*l3 + 2*h*h*l3*l3*x*x - 2*h*h*l3*l3*y*y + h*h*x*x*x*x + 2*h*h*x*x*y*y + h*h*y*y*y*y - 2*h*l1*l1*l1*l1*y + 8*h*l1*l1*l1*y*y + 4*h*l1*l1*l2*l2*y + 4*h*l1*l1*l3*l3*y - 4*h*l1*l1*x*x*y - 12*h*l1*l1*y*y*y - 8*h*l1*l2*l2*y*y - 8*h*l1*l3*l3*x*x - 8*h*l1*l3*l3*y*y + 8*h*l1*x*x*y*y + 8*h*l1*y*y*y*y - 2*h*l2*l2*l2*l2*y + 4*h*l2*l2*l3*l3*y + 4*h*l2*l2*x*x*y + 4*h*l2*l2*y*y*y - 2*h*l3*l3*l3*l3*y + 4*h*l3*l3*x*x*y + 4*h*l3*l3*y*y*y - 2*h*x*x*x*x*y - 4*h*x*x*y*y*y - 2*h*y*y*y*y*y + l1*l1*l1*l1*x*x + l1*l1*l1*l1*y*y - 4*l1*l1*l1*x*x*y - 4*l1*l1*l1*y*y*y - 2*l1*l1*l2*l2*x*x - 2*l1*l1*l2*l2*y*y + 2*l1*l1*l3*l3*x*x - 2*l1*l1*l3*l3*y*y + 2*l1*l1*x*x*x*x + 8*l1*l1*x*x*y*y + 6*l1*l1*y*y*y*y + 4*l1*l2*l2*x*x*y + 4*l1*l2*l2*y*y*y + 4*l1*l3*l3*x*x*y + 4*l1*l3*l3*y*y*y - 4*l1*x*x*x*x*y - 8*l1*x*x*y*y*y - 4*l1*y*y*y*y*y + l2*l2*l2*l2*x*x + l2*l2*l2*l2*y*y - 2*l2*l2*l3*l3*x*x - 2*l2*l2*l3*l3*y*y - 2*l2*l2*x*x*x*x - 4*l2*l2*x*x*y*y - 2*l2*l2*y*y*y*y + l3*l3*l3*l3*x*x + l3*l3*l3*l3*y*y - 2*l3*l3*x*x*x*x - 4*l3*l3*x*x*y*y - 2*l3*l3*y*y*y*y + x*x*x*x*x*x + 3*x*x*x*x*y*y + 3*x*x*y*y*y*y + y*y*y*y*y*y;
+            
+            const b = 4*(a*l1 - a*y + h*x - l1*x)*(l1*l1 - 2*l1*y - l2*l2 + l3*l3 + x*x + y*y);
+            
+            const t_1 = (Math.sqrt(((-l1*l1 + 2*l1*y + l2*l2 + 2*l2*l3 + l3*l3 - x*x - y*y)*(l1*l1 - 2*l1*y - l2*l2 + 2*l2*l3 - l3*l3 + x*x + y*y)))*(-a*x + h*l1 - h*y - l1*y + x*x + y*y)/2 - (a*l1 - a*y + h*x - l1*x)*(l1*l1 - 2*l1*y - l2*l2 + l3*l3 + x*x + y*y)/2)/(l1*l1 - 2*l1*y + x*x + y*y);
+            
+            const t_2 = (Math.sqrt(((-l1*l1 + 2*l1*y + l2*l2 + 2*l2*l3 + l3*l3 - x*x - y*y)*(l1*l1 - 2*l1*y - l2*l2 + 2*l2*l3 - l3*l3 + x*x + y*y)))*(a*x - h*l1 + h*y + l1*y - x*x - y*y)/2 - (a*l1 - a*y + h*x - l1*x)*(l1*l1 - 2*l1*y - l2*l2 + l3*l3 + x*x + y*y)/2)/(l1*l1 - 2*l1*y + x*x + y*y);
+            
+            if (t_1 < 0 && t_2 < 0) {
+                return false;
+            }
+            
+            const results = [];
+            
+            if (t_1 >= 0) {
+                const m_1 = -(-2*a*a*l1*x + 2*a*a*x*y + 2*a*h*l1*l1 - 4*a*h*l1*y - 2*a*h*x*x + 2*a*h*y*y - a*l1*l1*l1 + a*l1*l1*y + a*l1*l2*l2 - a*l1*l3*l3 + 3*a*l1*x*x + a*l1*y*y - a*l2*l2*y + a*l3*l3*y - a*x*x*y - a*y*y*y + 2*h*h*l1*x - 2*h*h*x*y - 3*h*l1*l1*x + 2*h*l1*x*y + h*l2*l2*x - h*l3*l3*x + h*x*x*x + h*x*y*y + l1*l1*l1*x - l1*l2*l2*x + l1*l3*l3*x - l1*x*x*x - l1*x*y*y + t_1*(-2*a*x + 2*h*l1 - 2*h*y - 2*l1*l1 + 2*l1*y)) / (-2*a*x + 2*h*l1 - 2*h*y - 2*l1*y + 2*x*x + 2*y*y);
+                if (m_1 >= 0) {
+                    results.push(true);
+                }
+            }
+            
+            if (t_2 >= 0) {
+                const m_2 = -(-2*a*a*l1*x + 2*a*a*x*y + 2*a*h*l1*l1 - 4*a*h*l1*y - 2*a*h*x*x + 2*a*h*y*y - a*l1*l1*l1 + a*l1*l1*y + a*l1*l2*l2 - a*l1*l3*l3 + 3*a*l1*x*x + a*l1*y*y - a*l2*l2*y + a*l3*l3*y - a*x*x*y - a*y*y*y + 2*h*h*l1*x - 2*h*h*x*y - 3*h*l1*l1*x + 2*h*l1*x*y + h*l2*l2*x - h*l3*l3*x + h*x*x*x + h*x*y*y + l1*l1*l1*x - l1*l2*l2*x + l1*l3*l3*x - l1*x*x*x - l1*x*y*y + t_2*(-2*a*x + 2*h*l1 - 2*h*y - 2*l1*l1 + 2*l1*y)) / (-2*a*x + 2*h*l1 - 2*h*y - 2*l1*y + 2*x*x + 2*y*y);
+                if (m_2 >= 0) {
+                    results.push(true);
+                }
+            }
+            
+            return ((c <= 0) || (c >= 0 && b <= 0)) && results.some(x => x);
+        }
+
+        // Функция LtLwP1
+        function LtLwP1(x, y, l1, l2, l3, a, h) {
+            const c = 4*a*a*l1*l1 - 8*a*a*l1*y + 4*a*a*x*x + 4*a*a*y*y - 4*a*l1*l1*x + 8*a*l1*x*y - 4*a*l2*l2*x + 4*a*l3*l3*x - 4*a*x*x*x - 4*a*x*y*y + l1*l1*l1*l1 - 4*l1*l1*l1*y - 2*l1*l1*l2*l2 - 2*l1*l1*l3*l3 + 2*l1*l1*x*x + 6*l1*l1*y*y + 4*l1*l2*l2*y + 4*l1*l3*l3*y - 4*l1*x*x*y - 4*l1*y*y*y + l2*l2*l2*l2 - 2*l2*l2*l3*l3 + 2*l2*l2*x*x - 2*l2*l2*y*y + l3*l3*l3*l3 - 2*l3*l3*x*x - 2*l3*l3*y*y + x*x*x*x + 2*x*x*y*y + y*y*y*y;
+            
+            const b = -4*(-2*a*l1*l1 + 4*a*l1*y - 2*a*x*x - 2*a*y*y + l1*l1*x - 2*l1*x*y + l2*l2*x - l3*l3*x + x*x*x + x*y*y);
+            
+            const T_1 = (-a*l1*l1 + 2*a*l1*y - a*x*x - a*y*y + l1*l1*x/2 - l1*x*y + l2*l2*x/2 - l3*l3*x/2 + x*x*x/2 + x*y*y/2 + Math.sqrt(((-l1*l1 + 2*l1*y + l2*l2 + 2*l2*l3 + l3*l3 - x*x - y*y)*(l1*l1 - 2*l1*y - l2*l2 + 2*l2*l3 - l3*l3 + x*x + y*y)))*(-l1 + y)/2)/(l1*l1 - 2*l1*y + x*x + y*y);
+            
+            const T_2 = (-a*l1*l1 + 2*a*l1*y - a*x*x - a*y*y + l1*l1*x/2 - l1*x*y + l2*l2*x/2 - l3*l3*x/2 + x*x*x/2 + x*y*y/2 + Math.sqrt(((-l1*l1 + 2*l1*y + l2*l2 + 2*l2*l3 + l3*l3 - x*x - y*y)*(l1*l1 - 2*l1*y - l2*l2 + 2*l2*l3 - l3*l3 + x*x + y*y)))*(l1 - y)/2)/(l1*l1 - 2*l1*y + x*x + y*y);
+            
+            if (T_1 < 0 && T_2 < 0) {
+                return false;
+            }
+            
+            const results = [];
+            
+            if (T_1 >= 0) {
+                const m_1 = -(T_1*(-2*a*x - 2*l1*l1 + 2*l1*y) - 2*a*a*x - a*l1*l1 + a*l2*l2 - a*l3*l3 + a*x*x + a*y*y) / (-2*l1 + 2*y);
+                if (m_1 >= 0) {
+                    results.push(true);
+                }
+            }
+            
+            if (T_2 >= 0) {
+                const m_2 = -(T_2*(-2*a*x - 2*l1*l1 + 2*l1*y) - 2*a*a*x - a*l1*l1 + a*l2*l2 - a*l3*l3 + a*x*x + a*y*y) / (-2*l1 + 2*y);
+                if (m_2 >= 0) {
+                    results.push(true);
+                }
+            }
+            
+            const results2 = [];
+            
+            if (T_1 >= 0) {
+                const t_1 = -(T_1*(2*a*x + 2*l1*y - 2*x*x - 2*y*y) + 2*a*a*x + a*l1*l1 - a*l2*l2 + a*l3*l3 - 3*a*x*x - a*y*y - l1*l1*x + l2*l2*x - l3*l3*x + x*x*x + x*y*y) / (-2*l1 + 2*y);
+                if (t_1 >= 0) {
+                    results2.push(true);
+                }
+            }
+            
+            if (T_2 >= 0) {
+                const t_2 = -(T_2*(2*a*x + 2*l1*y - 2*x*x - 2*y*y) + 2*a*a*x + a*l1*l1 - a*l2*l2 + a*l3*l3 - 3*a*x*x - a*y*y - l1*l1*x + l2*l2*x - l3*l3*x + x*x*x + x*y*y) / (-2*l1 + 2*y);
+                if (t_2 >= 0) {
+                    results2.push(true);
+                }
+            }
+            
+            return ((c <= 0) || (c >= 0 && b <= 0)) && results.some(x => x) && results2.some(x => x);
+        }
+
+        // Функция LtLwP2
+        function LtLwP2(x, y, l1, l2, l3, a, h) {
+            const b = 4*(-a*l1 + a*y + l1*x)*(l1*l1 - 2*l1*y - l2*l2 + l3*l3 + x*x + y*y);
+            
+            const c = a*a*l1*l1*l1*l1 - 4*a*a*l1*l1*l1*y - 2*a*a*l1*l1*l2*l2 + 2*a*a*l1*l1*l3*l3 + 2*a*a*l1*l1*x*x + 6*a*a*l1*l1*y*y + 4*a*a*l1*l2*l2*y - 4*a*a*l1*l3*l3*y - 4*a*a*l1*x*x*y - 4*a*a*l1*y*y*y + a*a*l2*l2*l2*l2 - 2*a*a*l2*l2*l3*l3 - 2*a*a*l2*l2*x*x - 2*a*a*l2*l2*y*y + a*a*l3*l3*l3*l3 - 2*a*a*l3*l3*x*x + 2*a*a*l3*l3*y*y + a*a*x*x*x*x + 2*a*a*x*x*y*y + a*a*y*y*y*y - 2*a*l1*l1*l1*l1*x + 8*a*l1*l1*l1*x*y + 4*a*l1*l1*l2*l2*x - 4*a*l1*l1*l3*l3*x - 4*a*l1*l1*x*x*x - 12*a*l1*l1*x*y*y - 8*a*l1*l2*l2*x*y + 8*a*l1*x*x*x*y + 8*a*l1*x*y*y*y - 2*a*l2*l2*l2*l2*x + 4*a*l2*l2*l3*l3*x + 4*a*l2*l2*x*x*x + 4*a*l2*l2*x*y*y - 2*a*l3*l3*l3*l3*x + 4*a*l3*l3*x*x*x + 4*a*l3*l3*x*y*y - 2*a*x*x*x*x*x - 4*a*x*x*x*y*y - 2*a*x*y*y*y*y + l1*l1*l1*l1*x*x + l1*l1*l1*l1*y*y - 4*l1*l1*l1*x*x*y - 4*l1*l1*l1*y*y*y - 2*l1*l1*l2*l2*x*x - 2*l1*l1*l2*l2*y*y + 2*l1*l1*l3*l3*x*x - 2*l1*l1*l3*l3*y*y + 2*l1*l1*x*x*x*x + 8*l1*l1*x*x*y*y + 6*l1*l1*y*y*y*y + 4*l1*l2*l2*x*x*y + 4*l1*l2*l2*y*y*y + 4*l1*l3*l3*x*x*y + 4*l1*l3*l3*y*y*y - 4*l1*x*x*x*x*y - 8*l1*x*x*y*y*y - 4*l1*y*y*y*y*y + l2*l2*l2*l2*x*x + l2*l2*l2*l2*y*y - 2*l2*l2*l3*l3*x*x - 2*l2*l2*l3*l3*y*y - 2*l2*l2*x*x*x*x - 4*l2*l2*x*x*y*y - 2*l2*l2*y*y*y*y + l3*l3*l3*l3*x*x + l3*l3*l3*l3*y*y - 2*l3*l3*x*x*x*x - 4*l3*l3*x*x*y*y - 2*l3*l3*y*y*y*y + x*x*x*x*x*x + 3*x*x*x*x*y*y + 3*x*x*y*y*y*y + y*y*y*y*y*y;
+            
+            const t_1 = (Math.sqrt(((-l1*l1 + 2*l1*y + l2*l2 + 2*l2*l3 + l3*l3 - x*x - y*y)*(l1*l1 - 2*l1*y - l2*l2 + 2*l2*l3 - l3*l3 + x*x + y*y)))*(-a*x - l1*y + x*x + y*y)/2 - (-a*l1 + a*y + l1*x)*(l1*l1 - 2*l1*y - l2*l2 + l3*l3 + x*x + y*y)/2)/(l1*l1 - 2*l1*y + x*x + y*y);
+            
+            const t_2 = (Math.sqrt(((-l1*l1 + 2*l1*y + l2*l2 + 2*l2*l3 + l3*l3 - x*x - y*y)*(l1*l1 - 2*l1*y - l2*l2 + 2*l2*l3 - l3*l3 + x*x + y*y)))*(a*x + l1*y - x*x - y*y)/2 - (-a*l1 + a*y + l1*x)*(l1*l1 - 2*l1*y - l2*l2 + l3*l3 + x*x + y*y)/2)/(l1*l1 - 2*l1*y + x*x + y*y);
+            
+            if (t_1 < 0 && t_2 < 0) {
+                return false;
+            }
+            
+            const results = [];
+            
+            if (t_1 >= 0) {
+                const m_1 = -(2*a*a*l1*x - 2*a*a*x*y + a*l1*l1*l1 - a*l1*l1*y - a*l1*l2*l2 + a*l1*l3*l3 - 3*a*l1*x*x - a*l1*y*y + a*l2*l2*y - a*l3*l3*y + a*x*x*y + a*y*y*y - l1*l1*l1*x + l1*l2*l2*x - l1*l3*l3*x + l1*x*x*x + l1*x*y*y + t_1*(-2*a*x - 2*l1*l1 + 2*l1*y)) / (-2*a*x - 2*l1*y + 2*x*x + 2*y*y);
+                if (m_1 >= 0) {
+                    results.push(true);
+                }
+            }
+            
+            if (t_2 >= 0) {
+                const m_2 = -(2*a*a*l1*x - 2*a*a*x*y + a*l1*l1*l1 - a*l1*l1*y - a*l1*l2*l2 + a*l1*l3*l3 - 3*a*l1*x*x - a*l1*y*y + a*l2*l2*y - a*l3*l3*y + a*x*x*y + a*y*y*y - l1*l1*l1*x + l1*l2*l2*x - l1*l3*l3*x + l1*x*x*x + l1*x*y*y + t_2*(-2*a*x - 2*l1*l1 + 2*l1*y)) / (-2*a*x - 2*l1*y + 2*x*x + 2*y*y);
+                if (m_2 >= 0) {
+                    results.push(true);
+                }
+            }
+            
+            return ((c <= 0) || (c >= 0 && b <= 0)) && results.some(x => x);
+        }
+
+        // ============================================================
+        // ОСНОВНАЯ ЛОГИКА
+        // ============================================================
+
+        function checkReachability(x, y, l1, l2, l3, a, h) {
+            const distSq = x * x + Math.pow(y - l1, 2);
+            const basicReach = Math.pow(l2 - l3, 2) <= distSq && distSq <= Math.pow(l2 + l3, 2);
+
+            if (x <= 0 && basicReach) {
+                return true;
+            }
+
+            if (!basicReach) {
+                return false;
+            }
+
+            if (y >= l1 + (h - l1) / a * x || y <= l1 - (l1 / a) * x) {
+                return true;
+            }
+
+            if (x > a) {
+                return UP(x, y, l1, l2, l3, a, h) || LP(x, y, l1, l2, l3, a, h);
+            }
+
+            const upperReach = LtUP1(x, y, l1, l2, l3, a, h) || 
+                               (LtUP2(x, y, l1, l2, l3, a, h) && !NCP(x, y, l1, l2, l3, a, h));
+            const lowerReach = LtLwP1(x, y, l1, l2, l3, a, h) || 
+                               (LtLwP2(x, y, l1, l2, l3, a, h) && !NCP(x, y, l1, l2, l3, a, h));
+            const noCrossReach = NCP(x, y, l1, l2, l3, a, h);
+
+            return upperReach || lowerReach || noCrossReach;
+        }
+
+        async function calculate() {
+            const l1 = parseFloat(document.getElementById('l1').value);
+            const l2 = parseFloat(document.getElementById('l2').value);
+            const l3 = parseFloat(document.getElementById('l3').value);
+            const a = parseFloat(document.getElementById('a').value);
+            const h = parseFloat(document.getElementById('h').value);
+
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+            const progress = document.getElementById('progress');
+            const progressFill = document.getElementById('progressFill');
+
+            progress.style.display = 'block';
+
+            const xRange = [-10, 10];
+            const yRange = [-10, 10];
+            const resolution = 0.05;
+
+            const width = canvas.width;
+            const height = canvas.height;
+
+            ctx.clearRect(0, 0, width, height);
+
+            const xStep = (xRange[1] - xRange[0]) / width;
+            const yStep = (yRange[1] - yRange[0]) / height;
+
+            const imageData = ctx.createImageData(width, height);
+
+            let processed = 0;
+            const total = width * height;
+
+            for (let i = 0; i < height; i++) {
+                for (let j = 0; j < width; j++) {
+                    const x = xRange[0] + j * xStep;
+                    const y = yRange[1] - i * yStep;
+
+                    const reachable = checkReachability(x, y, l1, l2, l3, a, h);
+
+                    const idx = (i * width + j) * 4;
+                    if (reachable) {
+                        imageData.data[idx] = 0;
+                        imageData.data[idx + 1] = 204;
+                        imageData.data[idx + 2] = 0;
+                    } else {
+                        imageData.data[idx] = 255;
+                        imageData.data[idx + 1] = 51;
+                        imageData.data[idx + 2] = 51;
+                    }
+                    imageData.data[idx + 3] = 220;
+
+                    processed++;
+                }
+
+                if (i % 10 === 0) {
+                    const percent = Math.round((processed / total) * 100);
+                    progressFill.style.width = percent + '%';
+                    progressFill.textContent = percent + '%';
+                    await new Promise(resolve => setTimeout(resolve, 0));
+                }
+            }
+
+            ctx.putImageData(imageData, 0, 0);
+
+            // Рисуем оси
+            const originX = width * (-xRange[0]) / (xRange[1] - xRange[0]);
+            const originY = height * (yRange[1]) / (yRange[1] - yRange[0]);
+
+            ctx.strokeStyle = 'black';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, originY);
+            ctx.lineTo(width, originY);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(originX, 0);
+            ctx.lineTo(originX, height);
+            ctx.stroke();
+
+            // Рисуем препятствие
+            const obstacleX = originX + (a * width) / (xRange[1] - xRange[0]);
+            const obstacleTop = originY - (h * height) / (yRange[1] - yRange[0]);
+            const obstacleBottom = originY;
+            const obstacleWidth = width * 0.01;
+
+            ctx.fillStyle = '#FF8800';
+            ctx.fillRect(obstacleX - obstacleWidth / 2, obstacleTop, obstacleWidth, obstacleBottom - obstacleTop);
+            ctx.strokeStyle = 'black';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(obstacleX - obstacleWidth / 2, obstacleTop, obstacleWidth, obstacleBottom - obstacleTop);
+
+            // Рисуем основание робота
+            ctx.fillStyle = 'blue';
+            ctx.beginPath();
+            ctx.arc(originX, originY, 8, 0, 2 * Math.PI);
+            ctx.fill();
+            ctx.strokeStyle = 'black';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            progress.style.display = 'none';
+        }
+
+        function resetParams() {
+            document.getElementById('l1').value = 2;
+            document.getElementById('l2').value = 3;
+            document.getElementById('l3').value = 2;
+            document.getElementById('a').value = 2;
+            document.getElementById('h').value = 4;
+        }
+
+        window.onload = function() {
+            calculate();
+        };
+    </script>
+</body>
+</html>
